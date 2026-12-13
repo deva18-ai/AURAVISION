@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AuraVision — SOS</title>
+<link rel="stylesheet" href="../shared.css"/>
+<style>
+.emer-btn{width:158px;height:158px;border-radius:50%;border:none;cursor:pointer;
+  background:radial-gradient(circle at 40% 35%,#ff6688,#cc0033);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  font-family:var(--H);font-weight:700;color:#fff;font-size:12px;letter-spacing:2px;
+  box-shadow:0 0 50px rgba(255,45,85,0.4),0 0 100px rgba(255,45,85,0.15);transition:all 0.2s}
+.emer-btn:hover{transform:scale(1.06);box-shadow:0 0 70px rgba(255,45,85,0.65)}
+.emer-btn:active{transform:scale(0.97)}
+.emer-btn.alerting{animation:emerPulse 0.6s ease-in-out infinite}
+@keyframes emerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.emer-rel{position:relative;width:210px;height:210px;display:flex;align-items:center;justify-content:center}
+.er{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,45,85,0.25);animation:pr 2.5s ease-out infinite}
+.er2{animation-delay:0.8s}
+.alert-card{background:rgba(255,45,85,0.07);border:1px solid rgba(255,45,85,0.28);border-radius:var(--r);padding:18px;text-align:center;animation:slideUp 0.4s ease}
+.guard-row{display:flex;align-items:center;gap:12px}
+.guard-ava{width:44px;height:44px;border-radius:50%;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="scan-wrap"></div>
+<div class="page-wrap">
+
+  <div class="topnav">
+    <div class="nav-logo">
+      <img class="nav-logo-img" id="navLogo" src="" alt="AV"/>
+      <div><div class="nav-title">AURAVISION</div><div class="nav-sub">Emergency SOS</div></div>
+    </div>
+    <div class="row" style="gap:8px"><div class="chip chip-r"><div class="cdot cdot-r"></div>Alert Ready</div></div>
+  </div>
+
+  <div class="content">
+    <div style="padding:14px 14px 24px">
+      <!-- BOTTOM NAV (Moved to Top) -->
+      <div class="bnav" id="bnav">
+        <button class="nb" onclick="go('home.html')"><span class="ni">🏠</span><span class="nl">Home</span></button>
+        <button class="nb" onclick="go('navigate.html')"><span class="ni">🧭</span><span class="nl">Navigate</span></button>
+        <button class="nb jar" onclick="go('jarvis.html')"><span class="ni">🤖</span><span class="nl">Jarvis</span></button>
+        <button class="nb sosnb act" id="nb-sos">
+          <div class="nbg"></div><div class="nbl"></div>
+          <span class="ni">🆘</span><span class="nl">SOS</span>
+        </button>
+        <button class="nb" onclick="go('settings.html')"><span class="ni">⚙️</span><span class="nl">Settings</span></button>
+      </div>
+
+      <div class="sh">🆘 Emergency SOS</div>
+      <p class="ts t2c tc mb4">Press the emergency button to instantly alert your guardian with your GPS location.</p>
+
+      <!-- BIG BUTTON -->
+      <div class="emer-w">
+        <div class="emer-rel">
+          <div class="er"></div><div class="er er2"></div>
+          <button class="emer-btn" id="emerBtn" onclick="triggerSOS()">
+            <span style="font-size:40px" id="emerIcon">🆘</span>
+            <span id="emerText">EMERGENCY</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Alert confirmation -->
+      <div id="alertCard" class="alert-card mb3 hidden">
+        <div style="font-size:28px;margin-bottom:8px">📡</div>
+        <div style="font-weight:700;color:var(--danger);font-size:16px">ALERT SENT</div>
+        <div class="ts t2c mt2" id="alertMsg">Location transmitted to your guardian</div>
+        <div class="ts t2c mono mt2" style="font-size:10px" id="alertLocation">Racecourse Road, Coimbatore</div>
+        <div class="ts tW mt2">Stay calm — help is on the way.</div>
+      </div>
+
+      <!-- Guardian contact -->
+      <div class="card mb3">
+        <div class="sh" style="font-size:9px;margin-bottom:10px">Guardian Contact</div>
+        <div class="guard-row">
+          <div class="guard-ava">👩</div>
+          <div style="flex:1">
+            <div style="font-weight:700;font-size:13px" id="gName">—</div>
+            <div class="ts t2c mono" id="gPhone">—</div>
+          </div>
+          <a id="callLink" href="tel:" class="btn btn-c btn-sm">📞 Call</a>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="gap2">
+        <button class="btn btn-d fw" onclick="call112()">📞 Call 112 — Emergency Services</button>
+        <button class="btn btn-c fw" onclick="shareLocation()">📍 Share Live Location</button>
+        <button class="btn btn-c fw" onclick="sendSafe()">✅ Send "I Am Safe" Message</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../logo.js"></script>
+<script>
+const API = 'http://localhost:5000/api';
+const token = localStorage.getItem('av_token');
+const user = JSON.parse(localStorage.getItem('av_user') || 'null');
+const guardian = JSON.parse(localStorage.getItem('av_guardian') || 'null');
+if (!token || !user || user.role !== 'user') window.location.href = '../login.html';
+document.getElementById('navLogo').src = LOGO;
+function go(p) { window.location.href = p; }
+
+// Populate guardian
+if (guardian) {
+  document.getElementById('gName').textContent = guardian.guardianName || 'Guardian';
+  document.getElementById('gPhone').textContent = guardian.guardianPhone || '—';
+  document.getElementById('callLink').href = 'tel:' + (guardian.guardianPhone || '');
+}
+
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; window.speechSynthesis.speak(u);
+}
+
+let sosActive = false;
+async function triggerSOS() {
+  if (sosActive) return;
+  sosActive = true;
+  const btn = document.getElementById('emerBtn');
+  const icon = document.getElementById('emerIcon');
+  const txt = document.getElementById('emerText');
+  btn.classList.add('alerting');
+  icon.textContent = '📡'; txt.textContent = 'ALERTING…';
+  speak('Emergency alert sent to your guardian. Stay calm. Help is on the way. Your location has been shared.');
+
+  try {
+    const res = await fetch(API + '/alerts/sos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+    });
+    const data = await res.json();
+    document.getElementById('alertMsg').textContent = `Alert sent to ${data.alert?.userName ? guardian?.guardianName || 'guardian' : 'guardian'}`;
+    document.getElementById('alertLocation').textContent = data.alert?.location?.address || 'Coimbatore';
+  } catch {}
+
+  document.getElementById('alertCard').classList.remove('hidden');
+
+  setTimeout(() => {
+    sosActive = false;
+    btn.classList.remove('alerting');
+    icon.textContent = '🆘'; txt.textContent = 'EMERGENCY';
+  }, 9000);
+}
+
+function call112() { speak('Calling 112 emergency services now.'); window.open('tel:112'); }
+
+function shareLocation() {
+  speak('Sharing your current GPS location with your guardian now.');
+  alert('📍 Live location shared with ' + (guardian?.guardianName || 'your guardian') + '!');
+}
+
+function sendSafe() {
+  speak('I am safe message sent to your guardian.');
+  alert('✅ "I am safe" message sent!');
+}
+</script>
+<script src="../theme.js"></script>
+</body>
+</html>

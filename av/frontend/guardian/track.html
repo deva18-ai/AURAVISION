@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AuraVision — Track</title>
+<link rel="stylesheet" href="../shared.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+.coords-overlay{position:absolute;bottom:10px;right:10px;z-index:1000;background:rgba(6,10,22,0.9);border:1px solid var(--b2);border-radius:7px;padding:5px 10px;font-family:var(--M);font-size:10px;color:var(--cyan)}
+.trail-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--b1)}
+.trail-item:last-child{border-bottom:none}
+.trail-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.trail-dot.current{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.trail-dot.past{background:var(--cyan);opacity:0.5}
+</style>
+</head>
+<body>
+<div class="scan-wrap"></div>
+<div class="page-wrap">
+
+  <div class="topnav">
+    <div class="nav-logo">
+      <img class="nav-logo-img" id="navLogo" src="" alt="AV"/>
+      <div><div class="nav-title">AURAVISION</div><div class="nav-sub">Live Tracking</div></div>
+    </div>
+    <div class="row" style="gap:8px"><div class="chip chip-g"><div class="cdot cdot-g"></div>GPS Live</div></div>
+  </div>
+
+  <div class="content">
+    <div style="padding:14px 14px 24px">
+      <div class="sh sh-g">📍 Live GPS Tracking</div>
+
+      <!-- Big Map -->
+      <div class="card mb3">
+        <div class="mapbox" style="position:relative">
+          <div id="bigMap" style="height:300px"></div>
+          <div class="coords-overlay" id="coordsBox">11.0175°N · 76.9565°E</div>
+        </div>
+        <div class="g3c mt2">
+          <div class="tc"><div class="mono tA" style="font-size:15px;font-weight:700">4.2</div><div class="ts t2c">km/h</div></div>
+          <div class="tc"><div class="mono tA" style="font-size:15px;font-weight:700">North</div><div class="ts t2c">Heading</div></div>
+          <div class="tc"><div class="mono tA" style="font-size:15px;font-weight:700">±3m</div><div class="ts t2c">Accuracy</div></div>
+        </div>
+      </div>
+
+      <!-- Location trail -->
+      <div class="card mb3">
+        <div class="sh sh-g" style="font-size:9px;margin-bottom:10px">Location Trail</div>
+        <div class="trail-item"><div class="trail-dot past"></div><div class="flex-1"><div class="ts">Home</div><div class="act-s">8:30 AM</div></div></div>
+        <div class="trail-item"><div class="trail-dot past"></div><div class="flex-1"><div class="ts">Bus Stop — Racecourse Road</div><div class="act-s">8:47 AM</div></div></div>
+        <div class="trail-item"><div class="trail-dot past"></div><div class="flex-1"><div class="ts">Department Store — Main Road</div><div class="act-s">9:12 AM</div></div></div>
+        <div class="trail-item"><div class="trail-dot current"></div><div class="flex-1"><div style="font-size:13px;font-weight:700">Main Road, Coimbatore <span class="chip chip-g" style="font-size:9px">Now</span></div><div class="act-s">9:40 AM</div></div></div>
+      </div>
+
+      <!-- Actions -->
+      <div class="gap2">
+        <button class="btn btn-g fw" onclick="alert('Route shared with family via SMS!')">📤 Share Route with Family</button>
+        <button class="btn btn-c fw" onclick="refreshLocation()">🔄 Refresh Location</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bnav">
+    <button class="nb" onclick="go('dashboard.html')"><span class="ni">📊</span><span class="nl">Overview</span></button>
+    <button class="nb act" id="nb-track">
+      <div class="nbg"></div><div class="nbl"></div>
+      <span class="ni">📍</span><span class="nl">Track</span>
+    </button>
+    <button class="nb" onclick="go('camera.html')"><span class="ni">📷</span><span class="nl">Camera</span></button>
+    <button class="nb pjar" onclick="go('jarvis.html')"><span class="ni">🤖</span><span class="nl">Jarvis</span></button>
+    <button class="nb" onclick="go('alerts.html')"><span class="ni">🔔</span><span class="nl">Alerts</span></button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../logo.js"></script>
+<script>
+const token = localStorage.getItem('av_token');
+const user = JSON.parse(localStorage.getItem('av_user') || 'null');
+if (!token || !user || user.role !== 'parent') window.location.href = '../login.html';
+document.getElementById('navLogo').src = LOGO;
+function go(p) { window.location.href = p; }
+
+const TRAIL = [[11.0168,76.9558],[11.0172,76.9561],[11.0178,76.9565],[11.0185,76.9569],[11.0175,76.9565]];
+
+let bigMap;
+function refreshLocation() {
+  if (bigMap) bigMap.setView([11.0175, 76.9565], 15);
+  document.getElementById('coordsBox').textContent = '11.0175°N · 76.9565°E';
+}
+
+window.addEventListener('load', () => {
+  bigMap = L.map('bigMap', { zoomControl: true, scrollWheelZoom: true }).setView([11.0175, 76.9565], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(bigMap);
+
+  // Trail polyline
+  L.polyline(TRAIL, { color: '#00d4ff', weight: 2.5, opacity: 0.7, dashArray: '6 3' }).addTo(bigMap);
+
+  // Past markers
+  TRAIL.slice(0, -1).forEach((p, i) => {
+    const ic = L.divIcon({ className: '', html: `<div style="width:10px;height:10px;border-radius:50%;background:#00d4ff;opacity:0.55;border:1.5px solid #fff"></div>`, iconSize:[10,10], iconAnchor:[5,5] });
+    L.marker(p, { icon: ic }).addTo(bigMap);
+  });
+
+  // Child current position
+  const cIcon = L.divIcon({ className: '', html: `<div style="width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 40%35%,#00ffc4,#009966);box-shadow:0 0 16px rgba(0,255,196,0.8);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:12px">👦</div>`, iconSize:[24,24], iconAnchor:[12,12] });
+  L.marker([11.0175, 76.9565], { icon: cIcon }).addTo(bigMap).bindPopup('<b>👦 Arjun — Now</b><br>Main Road, Coimbatore').openPopup();
+  L.circle([11.0175, 76.9565], { radius: 20, color: '#00ffc4', fillColor: '#00ffc4', fillOpacity: 0.1, weight: 1 }).addTo(bigMap);
+
+  // Home marker
+  const hIcon = L.divIcon({ className: '', html: `<div style="font-size:18px">🏠</div>`, iconSize:[24,24], iconAnchor:[12,12] });
+  L.marker([11.0168, 76.9558], { icon: hIcon }).addTo(bigMap).bindPopup('<b>🏠 Home</b>');
+});
+</script>
+<script src="../theme.js"></script>
+</body>
+</html>

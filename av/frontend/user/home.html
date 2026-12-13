@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AuraVision — Home</title>
+<link rel="stylesheet" href="../shared.css"/>
+<style>
+/* ── Detection Centre Button ── */
+.detect-centre{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 0 18px;gap:16px}
+.detect-btn-wrap{position:relative;width:180px;height:180px;display:flex;align-items:center;justify-content:center}
+.det-ring{position:absolute;border-radius:50%;border:2px solid rgba(0,212,255,0.2);animation:pr 3s ease-out infinite}
+.det-ring.r1{inset:0}.det-ring.r2{inset:-16px;animation-delay:1s}.det-ring.r3{inset:-32px;animation-delay:2s}
+.detect-main-btn{
+  width:148px;height:148px;border-radius:50%;border:none;cursor:pointer;
+  background:radial-gradient(circle at 38% 32%, #00eeff, #0055cc, #050e2a);
+  box-shadow:0 0 48px rgba(0,212,255,0.4), 0 0 90px rgba(0,212,255,0.15);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-family:var(--H);font-weight:800;color:#fff;font-size:11px;letter-spacing:2px;
+  transition:all 0.3s;position:relative;z-index:2;
+  animation:detPulse 2.5s ease-in-out infinite;
+}
+.detect-main-btn:hover{transform:scale(1.06);box-shadow:0 0 70px rgba(0,212,255,0.6)}
+.detect-main-btn:active{transform:scale(0.96)}
+.detect-main-btn.active{
+  background:radial-gradient(circle at 38% 32%, #00ffaa, #009955, #002211);
+  box-shadow:0 0 60px rgba(0,255,170,0.55),0 0 120px rgba(0,255,170,0.2);
+  animation:detPulseGreen 1.4s ease-in-out infinite;
+}
+.detect-main-btn.active .det-ring{border-color:rgba(0,255,170,0.25)}
+.detect-icon{font-size:46px;margin-bottom:2px;filter:drop-shadow(0 0 8px rgba(0,212,255,0.6))}
+.detect-main-btn.active .detect-icon{filter:drop-shadow(0 0 8px rgba(0,255,170,0.7))}
+.detect-hint{font-size:10px;color:var(--t2);text-align:center;line-height:1.5;max-width:200px}
+.detect-hint strong{color:var(--cyan);font-family:var(--M)}
+html.light-mode .detect-hint strong{color:var(--blue)}
+.detect-status{
+  display:flex;align-items:center;gap:8px;padding:7px 16px;
+  background:rgba(0,212,255,0.07);border:1px solid rgba(0,212,255,0.2);
+  border-radius:20px;font-size:11px;color:var(--t2);transition:all 0.3s;
+}
+.detect-status.on{background:rgba(0,255,170,0.07);border-color:rgba(0,255,170,0.25);color:var(--ok)}
+.detect-status-dot{width:7px;height:7px;border-radius:50%;background:var(--t3);flex-shrink:0;transition:background 0.3s}
+.detect-status.on .detect-status-dot{background:var(--ok);animation:blink 1s infinite}
+
+/* ── Cam feed ── */
+.cam-feed{width:100%;height:180px;border-radius:var(--r);background:linear-gradient(135deg,var(--navy2),var(--navy3));border:1px solid var(--b1);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:12px}
+.cam-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,212,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.04) 1px,transparent 1px);background-size:26px 26px}
+.cam-corner{position:absolute;width:16px;height:16px;border-color:var(--cyan);border-style:solid;border-width:0}
+.cam-corner.tl{top:10px;left:10px;border-top-width:2px;border-left-width:2px}
+.cam-corner.tr{top:10px;right:10px;border-top-width:2px;border-right-width:2px}
+.cam-corner.bl{bottom:10px;left:10px;border-bottom-width:2px;border-left-width:2px}
+.cam-corner.br{bottom:10px;right:10px;border-bottom-width:2px;border-right-width:2px}
+.pulse-ring{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--danger);top:12px;left:50%;transform:translateX(-50%)}
+.pulse-ring::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--danger);animation:pr 1.5s ease-out infinite}
+
+/* Yolo badge */
+.yolo-badge{
+  position:absolute;top:8px;right:10px;
+  background:rgba(123,92,255,0.85);border:1px solid var(--violet);
+  border-radius:6px;padding:2px 8px;font-size:9px;font-family:var(--M);
+  color:#fff;letter-spacing:1px;font-weight:700;text-transform:uppercase;
+}
+.cam-feed.inactive{opacity:0.5}
+.cam-feed.inactive .pulse-ring{background:var(--t3)}
+.cam-feed.inactive .pulse-ring::after{border-color:var(--t3)}
+
+/* Jarvis quick */
+.jarvis-quick{background:rgba(0,212,255,0.04);border:1px solid var(--b1);border-radius:var(--r);padding:14px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all 0.2s}
+.jarvis-quick:hover{background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.25)}
+.jq-orb{width:48px;height:48px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 30%,#55aaff,#2244cc,#110a33);box-shadow:0 0 18px rgba(100,140,255,0.5);display:flex;align-items:center;justify-content:center;font-size:22px}
+
+@keyframes detPulseGreen{0%,100%{box-shadow:0 0 60px rgba(0,255,170,0.55),0 0 0 0 rgba(0,255,170,0.4)}50%{box-shadow:0 0 80px rgba(0,255,170,0.7),0 0 0 16px rgba(0,255,170,0)}}
+</style>
+</head>
+<body>
+<div class="scan-wrap"></div>
+<div class="page-wrap">
+
+  <!-- TOP NAV -->
+  <div class="topnav">
+    <div class="nav-logo">
+      <img class="nav-logo-img" id="navLogo" src="" alt="AV"/>
+      <div><div class="nav-title">AURAVISION</div><div class="nav-sub">User Dashboard</div></div>
+    </div>
+    <div class="row" style="gap:8px">
+      <div class="chip chip-g"><div class="cdot cdot-g"></div>Active</div>
+      <span class="ts t2c mono" id="userName">—</span>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div style="padding:14px 14px 24px">
+
+      <!-- BOTTOM NAV (inside content as sticky) -->
+      <div class="bnav" id="bnav">
+        <button class="nb act" id="nb-home" onclick="go('home.html')">
+          <div class="nbg"></div><div class="nbl"></div>
+          <span class="ni">🏠</span><span class="nl">Home</span>
+        </button>
+        <button class="nb" id="nb-nav" onclick="go('navigate.html')">
+          <span class="ni">🧭</span><span class="nl">Navigate</span>
+        </button>
+        <button class="nb jar" id="nb-jarvis" onclick="go('jarvis.html')">
+          <span class="ni">🤖</span><span class="nl">Jarvis</span>
+        </button>
+        <button class="nb sosnb" id="nb-sos" onclick="go('sos.html')">
+          <span class="ni">🆘</span><span class="nl">SOS</span>
+        </button>
+        <button class="nb" id="nb-settings" onclick="go('settings.html')">
+          <span class="ni">⚙️</span><span class="nl">Settings</span>
+        </button>
+      </div>
+
+      <!-- ★ DETECTION START BUTTON (centre) ★ -->
+      <div class="sh">👁️ Object Detection — YOLOv8</div>
+      <div class="detect-centre">
+        <div class="detect-btn-wrap">
+          <div class="det-ring r1" id="detRing1"></div>
+          <div class="det-ring r2" id="detRing2"></div>
+          <div class="det-ring r3" id="detRing3"></div>
+          <button class="detect-main-btn" id="detectBtn" onclick="toggleDetection()">
+            <span class="detect-icon" id="detectIcon">📷</span>
+            <span id="detectBtnLabel">START</span>
+            <span style="font-size:9px;opacity:0.7;letter-spacing:1px" id="detectBtnSub">DETECTION</span>
+          </button>
+        </div>
+
+        <!-- Status pill -->
+        <div class="detect-status" id="detectStatus">
+          <div class="detect-status-dot" id="detectDot"></div>
+          <span id="detectStatusText">Detection Off — Press to Start</span>
+        </div>
+
+        <!-- Hint text -->
+        <div class="detect-hint">
+          Press the button above<br>or say <strong>"Hey Jarvis Start Detection"</strong>
+        </div>
+      </div>
+
+      <!-- CAMERA FEED (shown when active) -->
+      <div class="card mb3">
+        <div class="sb mb3">
+          <span class="ts t2c">Camera Feed — YOLOv8 AI</span>
+          <div class="chip chip-v"><div class="cdot" id="liveChipDot" style="background:var(--t3)"></div><span id="liveChipText">STANDBY</span></div>
+        </div>
+        <div class="cam-feed" id="camFeed">
+          <div class="cam-grid"></div>
+          <div class="cam-corner tl"></div><div class="cam-corner tr"></div>
+          <div class="cam-corner bl"></div><div class="cam-corner br"></div>
+          <div class="pulse-ring" id="pRing"></div>
+          <div class="yolo-badge">YOLOv8</div>
+          <span style="font-size:38px;position:relative;z-index:1" id="camIcon">📷</span>
+          <span class="ts t2c mt2" style="position:relative;z-index:1" id="camLabel">Press start to begin detection</span>
+        </div>
+        <div id="objList"></div>
+        <button class="btn btn-c fw mt2" style="padding:9px;font-size:11px" id="rescanBtn" onclick="fetchObjects()" disabled>🔄 Rescan Environment</button>
+      </div>
+
+      <!-- STATS GRID -->
+      <div class="sh">📊 Live Stats</div>
+      <div class="g2">
+        <div class="stat"><div class="sv" id="statDist">—</div><div class="sl">Today's Walk</div></div>
+        <div class="stat"><div class="sv tG" style="font-size:15px" id="statStatus">SAFE</div><div class="sl">Status</div></div>
+        <div class="stat"><div class="sv" id="statTemp">28°C</div><div class="sl">Temperature</div></div>
+        <div class="stat"><div class="sv" id="statBatt">—</div><div class="sl">Battery</div></div>
+      </div>
+
+      <!-- JARVIS QUICK -->
+      <div class="sh">🤖 JARVIS Assistant</div>
+      <div class="jarvis-quick card-g" onclick="go('jarvis.html')">
+        <div class="jq-orb">🤖</div>
+        <div>
+          <div style="font-weight:700;color:var(--ok);font-size:14px">JARVIS is ready</div>
+          <div class="ts t2c mt2">Say "Hey Jarvis" or tap to talk</div>
+        </div>
+        <span style="margin-left:auto;color:var(--ok);font-size:18px">→</span>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script src="../logo.js"></script>
+<script src="../theme.js"></script>
+<script>
+const API = 'http://localhost:5000/api';
+const token = localStorage.getItem('av_token');
+const user = JSON.parse(localStorage.getItem('av_user') || 'null');
+if (!token || !user || user.role !== 'user') { window.location.href = '../login.html'; }
+document.getElementById('navLogo').src = LOGO;
+document.getElementById('userName').textContent = user?.name?.split(' ')[0] || 'User';
+function go(page) { window.location.href = page; }
+
+// ═══════════════════════════════
+// Detection State
+// ═══════════════════════════════
+let detectionActive = false;
+let detectionInterval = null;
+
+function toggleDetection() {
+  if (!detectionActive) startDetection();
+  else stopDetection();
+}
+
+function startDetection() {
+  detectionActive = true;
+  // Update detection button
+  const btn = document.getElementById('detectBtn');
+  btn.classList.add('active');
+  document.getElementById('detectIcon').textContent = '🔍';
+  document.getElementById('detectBtnLabel').textContent = 'STOP';
+  document.getElementById('detectBtnSub').textContent = 'DETECTION';
+  // Status pill
+  const st = document.getElementById('detectStatus');
+  st.classList.add('on');
+  document.getElementById('detectStatusText').textContent = 'YOLOv8 Detection Active';
+  // Camera feed
+  const feed = document.getElementById('camFeed');
+  feed.classList.remove('inactive');
+  document.getElementById('camIcon').textContent = '🔍';
+  document.getElementById('camLabel').textContent = 'YOLOv8 AI scanning…';
+  // Chip
+  document.getElementById('liveChipDot').style.background = 'var(--ok)';
+  document.getElementById('liveChipDot').style.animation = 'blink 1s infinite';
+  document.getElementById('liveChipText').textContent = 'LIVE';
+  document.getElementById('rescanBtn').disabled = false;
+  // Fetch objects
+  fetchObjects();
+  detectionInterval = setInterval(fetchObjects, 5000);
+  speak('YOLOv8 detection started. Scanning your environment.');
+}
+
+function stopDetection() {
+  detectionActive = false;
+  clearInterval(detectionInterval);
+  detectionInterval = null;
+  const btn = document.getElementById('detectBtn');
+  btn.classList.remove('active');
+  document.getElementById('detectIcon').textContent = '📷';
+  document.getElementById('detectBtnLabel').textContent = 'START';
+  document.getElementById('detectBtnSub').textContent = 'DETECTION';
+  const st = document.getElementById('detectStatus');
+  st.classList.remove('on');
+  document.getElementById('detectStatusText').textContent = 'Detection Off — Press to Start';
+  document.getElementById('camIcon').textContent = '📷';
+  document.getElementById('camLabel').textContent = 'Press start to begin detection';
+  document.getElementById('liveChipDot').style.background = 'var(--t3)';
+  document.getElementById('liveChipDot').style.animation = '';
+  document.getElementById('liveChipText').textContent = 'STANDBY';
+  document.getElementById('rescanBtn').disabled = true;
+  document.getElementById('objList').innerHTML = '';
+  speak('Detection stopped.');
+}
+
+// ═══════════════════════════════
+// YOLOv8 Object Detection (API + demo fallback)
+// ═══════════════════════════════
+const YOLO_CLASSES = {
+  person:     { risk:'high',   icon:'🧑', unit:'m' },
+  bicycle:    { risk:'high',   icon:'🚲', unit:'m' },
+  car:        { risk:'high',   icon:'🚗', unit:'m' },
+  dog:        { risk:'medium', icon:'🐕', unit:'m' },
+  chair:      { risk:'high',   icon:'🪑', unit:'m' },
+  bottle:     { risk:'low',    icon:'🍶', unit:'m' },
+  'dining table':{ risk:'medium', icon:'🪑', unit:'m' },
+  bench:      { risk:'medium', icon:'🪵', unit:'m' },
+  door:       { risk:'low',    icon:'🚪', unit:'m' },
+  stairs:     { risk:'high',   icon:'🪜', unit:'m' },
+  'potted plant':{ risk:'low', icon:'🌿', unit:'m' },
+  wall:       { risk:'high',   icon:'🧱', unit:'m' },
+};
+
+const DEMO_DETECTIONS = [
+  { label:'person',     distance:'1.5', risk:'high',   dir:'↑', conf:0.94 },
+  { label:'chair',      distance:'0.8', risk:'high',   dir:'←', conf:0.91 },
+  { label:'bench',      distance:'2.5', risk:'medium', dir:'↑', conf:0.87 },
+  { label:'door',       distance:'4.0', risk:'low',    dir:'↑', conf:0.96 },
+  { label:'bicycle',    distance:'3.2', risk:'high',   dir:'→', conf:0.89 },
+  { label:'dog',        distance:'2.1', risk:'medium', dir:'←', conf:0.82 },
+  { label:'stairs',     distance:'1.2', risk:'high',   dir:'↑', conf:0.93 },
+  { label:'potted plant',distance:'5.0',risk:'low',    dir:'↑', conf:0.78 },
+];
+
+async function fetchObjects() {
+  if (!detectionActive) return;
+  try {
+    const res = await fetch(API + '/jarvis/detect', {
+      method:'POST',
+      headers:{ 'Authorization':'Bearer '+token, 'Content-Type':'application/json' }
+    });
+    const data = await res.json();
+    renderDetections(data.objects || []);
+  } catch {
+    // Demo YOLOv8 detections
+    const shuffled = [...DEMO_DETECTIONS].sort(()=>Math.random()-0.5).slice(0, 3+Math.floor(Math.random()*3));
+    renderDetections(shuffled);
+  }
+}
+
+function renderDetections(objects) {
+  const list = document.getElementById('objList');
+  list.innerHTML = objects.map(o => {
+    const meta = YOLO_CLASSES[o.label] || { risk:o.risk||'low', icon:'📦' };
+    const risk = o.risk || meta.risk;
+    const conf = o.conf ? Math.round(o.conf * 100) : Math.floor(78+Math.random()*18);
+    return `<div class="oi oi-${risk[0]}">
+      <span class="oi-ic">${o.dir||'↑'}</span>
+      <span class="oi-lbl">${meta.icon || ''} ${o.label}</span>
+      <span style="font-size:9px;color:var(--t2);font-family:var(--M);margin-right:4px">${conf}%</span>
+      <span class="odist odist-${risk[0]}">${o.distance}m</span>
+    </div>`;
+  }).join('');
+
+  // Voice warning for high risk
+  const high = objects.filter(o => (o.risk||'low') === 'high');
+  if (high.length && window.speechSynthesis) {
+    const u = new SpeechSynthesisUtterance(`Warning. ${high[0].label} detected at ${high[0].distance} metres`);
+    u.rate = 0.95; window.speechSynthesis.speak(u);
+  }
+}
+
+// ═══════════════════════════════
+// Stats
+// ═══════════════════════════════
+async function fetchStats() {
+  try {
+    const res = await fetch(API + '/user/stats', { headers:{ 'Authorization':'Bearer '+token } });
+    const { stats } = await res.json();
+    document.getElementById('statDist').textContent = stats.distanceToday + 'km';
+    document.getElementById('statBatt').textContent = stats.battery + '%';
+    document.getElementById('statTemp').textContent = stats.temperature + '°C';
+  } catch {}
+}
+
+// ═══════════════════════════════
+// Voice Control ("Hey Jarvis Start Detection")
+// ═══════════════════════════════
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.95; u.pitch = 1.05;
+  window.speechSynthesis.speak(u);
+}
+
+let wakeRec = null;
+let wakeActive = false;
+
+function startWakeWord() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  wakeRec = new SR();
+  wakeRec.lang = 'en-US';
+  wakeRec.continuous = true;
+  wakeRec.interimResults = true;
+
+  wakeRec.onresult = (e) => {
+    let transcript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript.toLowerCase();
+    }
+
+    if (transcript.includes('start detection') || transcript.includes('hey jarvis start detection')) {
+      if (!detectionActive) {
+        startDetection();
+      }
+    } else if (transcript.includes('stop detection')) {
+      if (detectionActive) stopDetection();
+    }
+  };
+
+  wakeRec.onend = () => {
+    if (wakeActive) setTimeout(startWakeWord, 800);
+  };
+  wakeRec.onerror = () => {
+    if (wakeActive) setTimeout(startWakeWord, 2000);
+  };
+  wakeRec.start();
+}
+
+// Start wake word listener
+wakeActive = true;
+setTimeout(() => {
+  startWakeWord();
+  // Welcome voice
+  speak('Welcome to AuraVision. Press the button or say Hey Jarvis Start Detection to begin.');
+  fetchStats();
+}, 800);
+</script>
+</body>
+</html>

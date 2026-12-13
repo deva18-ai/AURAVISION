@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AuraVision — Guardian Dashboard</title>
+<link rel="stylesheet" href="../shared.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+</head>
+<body>
+<div class="scan-wrap"></div>
+<div class="page-wrap">
+
+  <div class="topnav">
+    <div class="nav-logo">
+      <img class="nav-logo-img" id="navLogo" src="" alt="AV"/>
+      <div><div class="nav-title">AURAVISION</div><div class="nav-sub">Guardian Portal</div></div>
+    </div>
+    <div class="row" style="gap:8px"><div class="chip chip-g"><div class="cdot cdot-g"></div>Child Safe</div></div>
+  </div>
+
+  <div class="content">
+    <div style="padding:14px 14px 24px">
+      <div class="sh sh-g">📊 Child Overview</div>
+
+      <!-- Stats -->
+      <div class="g2">
+        <div class="stat"><div class="sv tG" style="font-size:15px">SAFE</div><div class="sl">Status</div></div>
+        <div class="stat"><div class="sv" id="statDist">—</div><div class="sl">Walked Today</div></div>
+        <div class="stat"><div class="sv" id="statBatt">—</div><div class="sl">Battery</div></div>
+        <div class="stat"><div class="sv">4</div><div class="sl">Locations</div></div>
+      </div>
+
+      <!-- Live map -->
+      <div class="card mb3">
+        <div class="sb mb3">
+          <span style="font-weight:700;font-size:13px">Live Location</span>
+          <div class="chip chip-g"><div class="cdot cdot-g"></div>LIVE</div>
+        </div>
+        <div class="mapbox"><div id="miniMap" style="height:180px"></div></div>
+        <div class="ts t2c mono" style="font-size:10px" id="locAddr">📍 Loading location…</div>
+      </div>
+
+      <!-- Activity feed -->
+      <div class="card mb3">
+        <div class="sh sh-g" style="font-size:9px;margin-bottom:10px">Today's Activity</div>
+        <div id="actList">
+          <div class="act"><span class="act-ic">🏠</span><div style="flex:1"><div class="act-t">Left home</div><div class="act-s">8:32 AM</div></div><div class="chip chip-g" style="font-size:9px">✓</div></div>
+          <div class="act"><span class="act-ic">🚌</span><div style="flex:1"><div class="act-t">Bus stop — boarded</div><div class="act-s">8:47 AM</div></div><div class="chip chip-g" style="font-size:9px">✓</div></div>
+          <div class="act"><span class="act-ic">🛒</span><div style="flex:1"><div class="act-t">Entered department store</div><div class="act-s">9:12 AM</div></div><div class="chip chip-g" style="font-size:9px">✓</div></div>
+          <div class="act"><span class="act-ic">🧭</span><div style="flex:1"><div class="act-t">Navigation active</div><div class="act-s">9:40 AM</div></div><div class="chip chip-c" style="font-size:9px">now</div></div>
+        </div>
+      </div>
+
+      <!-- Child info -->
+      <div class="card">
+        <div class="sh sh-g" style="font-size:9px;margin-bottom:10px">Linked Child</div>
+        <div class="row">
+          <div style="width:44px;height:44px;border-radius:50%;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">👦</div>
+          <div style="flex:1">
+            <div style="font-weight:700;font-size:14px" id="childName">—</div>
+            <div class="ts t2c mono" id="childPhone">—</div>
+          </div>
+          <button class="btn btn-c btn-sm" onclick="go('track.html')">📍 Track</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bnav">
+    <button class="nb act" id="nb-dash">
+      <div class="nbg"></div><div class="nbl"></div>
+      <span class="ni">📊</span><span class="nl">Overview</span>
+    </button>
+    <button class="nb" onclick="go('track.html')"><span class="ni">📍</span><span class="nl">Track</span></button>
+    <button class="nb" onclick="go('camera.html')"><span class="ni">📷</span><span class="nl">Camera</span></button>
+    <button class="nb pjar" onclick="go('jarvis.html')"><span class="ni">🤖</span><span class="nl">Jarvis</span></button>
+    <button class="nb" onclick="go('alerts.html')"><span class="ni">🔔</span><span class="nl">Alerts</span></button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../logo.js"></script>
+<script>
+const API = 'http://localhost:5000/api';
+const token = localStorage.getItem('av_token');
+const user = JSON.parse(localStorage.getItem('av_user') || 'null');
+if (!token || !user || user.role !== 'parent') window.location.href = '../login.html';
+document.getElementById('navLogo').src = LOGO;
+function go(p) { window.location.href = p; }
+
+const CHILD_COORDS = { lat: 11.0175, lng: 76.9565 };
+
+// Load child info
+fetch(API + '/user/child', { headers: { 'Authorization': 'Bearer ' + token } })
+  .then(r => r.json()).then(d => {
+    if (d.child) {
+      document.getElementById('childName').textContent = d.child.name;
+      document.getElementById('childPhone').textContent = d.child.phone || '';
+    }
+  }).catch(() => {
+    document.getElementById('childName').textContent = 'Arjun Kumar';
+    document.getElementById('childPhone').textContent = '+91 98765 43210';
+  });
+
+// Load stats
+fetch(API + '/user/stats', { headers: { 'Authorization': 'Bearer ' + token } })
+  .then(r => r.json()).then(d => {
+    if (d.stats) {
+      document.getElementById('statDist').textContent = d.stats.distanceToday + 'km';
+      document.getElementById('statBatt').textContent = d.stats.battery + '%';
+    }
+  }).catch(() => {
+    document.getElementById('statDist').textContent = '2.4km';
+    document.getElementById('statBatt').textContent = '95%';
+  });
+
+// Init mini map
+window.addEventListener('load', () => {
+  const map = L.map('miniMap', { zoomControl: false, scrollWheelZoom: false, dragging: false, touchZoom: false, doubleClickZoom: false, keyboard: false }).setView([CHILD_COORDS.lat, CHILD_COORDS.lng], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
+  const cIcon = L.divIcon({ className: '', html: `<div style="width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40%35%,#00ffc4,#009966);box-shadow:0 0 14px rgba(0,255,196,0.8);border:2px solid #fff"></div>`, iconSize:[20,20], iconAnchor:[10,10] });
+  L.marker([CHILD_COORDS.lat, CHILD_COORDS.lng], { icon: cIcon }).addTo(map).bindPopup('<b>👦 Arjun is here</b>');
+  L.circle([CHILD_COORDS.lat, CHILD_COORDS.lng], { radius: 20, color: '#00ffc4', fillColor: '#00ffc4', fillOpacity: 0.1, weight: 1 }).addTo(map);
+  L.polyline([[11.0168,76.9558],[11.0175,76.9565]], { color: '#00d4ff', weight: 2, opacity: 0.5, dashArray: '5 3' }).addTo(map);
+  document.getElementById('locAddr').textContent = '📍 Main Road, Coimbatore · Updated just now';
+});
+</script>
+<script src="../theme.js"></script>
+</body>
+</html>

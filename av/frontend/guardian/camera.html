@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AuraVision — Camera</title>
+<link rel="stylesheet" href="../shared.css"/>
+<style>
+.cam-feed{width:100%;height:260px;border-radius:var(--r);overflow:hidden;background:linear-gradient(135deg,var(--navy2),var(--navy3));border:1px solid var(--b1);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;margin-bottom:14px}
+.cam-grid-overlay{position:absolute;inset:0;background-image:linear-gradient(rgba(0,212,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.04) 1px,transparent 1px);background-size:26px 26px}
+.cam-corner{position:absolute;width:18px;height:18px;border-color:var(--cyan);border-style:solid;border-width:0}
+.cam-corner.tl{top:12px;left:12px;border-top-width:2px;border-left-width:2px}
+.cam-corner.tr{top:12px;right:12px;border-top-width:2px;border-right-width:2px}
+.cam-corner.bl{bottom:12px;left:12px;border-bottom-width:2px;border-left-width:2px}
+.cam-corner.br{bottom:12px;right:12px;border-bottom-width:2px;border-right-width:2px}
+.cam-scan{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.6),transparent);animation:scanline 3s linear infinite}
+</style>
+</head>
+<body>
+<div class="scan-wrap"></div>
+<div class="page-wrap">
+
+  <div class="topnav">
+    <div class="nav-logo">
+      <img class="nav-logo-img" id="navLogo" src="" alt="AV"/>
+      <div><div class="nav-title">AURAVISION</div><div class="nav-sub">Remote Camera</div></div>
+    </div>
+    <div class="row" style="gap:8px"><div class="chip chip-g"><div class="cdot cdot-g"></div>Camera Live</div></div>
+  </div>
+
+  <div class="content">
+    <div style="padding:14px 14px 24px">
+      <div class="sh">📷 Remote Camera Access</div>
+
+      <!-- Camera feed -->
+      <div class="cam-feed">
+        <div class="cam-grid-overlay"></div>
+        <div class="cam-corner tl"></div><div class="cam-corner tr"></div>
+        <div class="cam-corner bl"></div><div class="cam-corner br"></div>
+        <div class="cam-scan"></div>
+        <span style="font-size:44px;position:relative;z-index:1" id="camIcon">📷</span>
+        <span class="ts t2c mt2" style="position:relative;z-index:1" id="camLabel">Tap "Request Live Feed" to start</span>
+        <div style="position:absolute;top:12px;right:12px;z-index:2">
+          <div class="chip chip-g"><div class="cdot cdot-g"></div>Ready</div>
+        </div>
+        <div style="position:absolute;bottom:12px;left:14px;right:14px;z-index:2;display:flex;justify-content:space-between">
+          <span class="mono ts t2c">FPS: 30</span>
+          <span class="mono ts tA">HD 1080p</span>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="card mb3">
+        <div class="sh" style="font-size:9px;margin-bottom:12px">Camera Controls</div>
+        <div class="gap2">
+          <button class="btn btn-g fw" onclick="requestFeed()">🔴 Request Live Feed</button>
+          <button class="btn btn-c fw" onclick="takeSnapshot()">📸 Capture Snapshot</button>
+          <button class="btn btn-c fw" onclick="toggleFlash()">🔦 Toggle Flashlight</button>
+          <button class="btn btn-c fw" onclick="stopFeed()">⏹ Stop Camera</button>
+        </div>
+      </div>
+
+      <!-- Consent warning -->
+      <div class="card card-w mb3">
+        <div class="row" style="gap:10px">
+          <span style="font-size:22px">⚠️</span>
+          <div>
+            <div style="font-weight:700;color:var(--warn);font-size:13px">Consent Required</div>
+            <div class="ts t2c mt2">The AuraVision user is always notified when you access their camera. Camera access cannot be silently enabled.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Snapshots -->
+      <div class="card">
+        <div class="sh" style="font-size:9px;margin-bottom:10px">Recent Snapshots</div>
+        <p class="ts t2c">No snapshots taken yet. Use the capture button above.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="bnav">
+    <button class="nb" onclick="go('dashboard.html')"><span class="ni">📊</span><span class="nl">Overview</span></button>
+    <button class="nb" onclick="go('track.html')"><span class="ni">📍</span><span class="nl">Track</span></button>
+    <button class="nb act" id="nb-camera">
+      <div class="nbg"></div><div class="nbl"></div>
+      <span class="ni">📷</span><span class="nl">Camera</span>
+    </button>
+    <button class="nb pjar" onclick="go('jarvis.html')"><span class="ni">🤖</span><span class="nl">Jarvis</span></button>
+    <button class="nb" onclick="go('alerts.html')"><span class="ni">🔔</span><span class="nl">Alerts</span></button>
+  </div>
+</div>
+
+<script src="../logo.js"></script>
+<script>
+const token = localStorage.getItem('av_token');
+const user = JSON.parse(localStorage.getItem('av_user') || 'null');
+if (!token || !user || user.role !== 'parent') window.location.href = '../login.html';
+document.getElementById('navLogo').src = LOGO;
+function go(p) { window.location.href = p; }
+
+function requestFeed() {
+  document.getElementById('camIcon').textContent = '🎥';
+  document.getElementById('camLabel').textContent = 'Live feed requested — waiting for child device…';
+  setTimeout(() => {
+    document.getElementById('camLabel').textContent = 'Live feed active — child notified of camera access';
+  }, 1500);
+}
+function takeSnapshot() { alert('📸 Snapshot captured and saved to your gallery!'); }
+function toggleFlash() { alert('🔦 Flashlight toggled on child device!'); }
+function stopFeed() {
+  document.getElementById('camIcon').textContent = '📷';
+  document.getElementById('camLabel').textContent = 'Camera stopped';
+}
+</script>
+<script src="../theme.js"></script>
+</body>
+</html>

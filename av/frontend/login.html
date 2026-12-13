@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AuraVision — Login</title>
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+      position: relative;
+      z-index: 1
+    }
+
+    /* Hero section */
+    .hero {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: slideUp 0.6s ease
+    }
+
+    .logo-ring-wrap {
+      position: relative;
+      width: 130px;
+      height: 130px;
+      margin: 0 auto 20px;
+      animation: float 3s ease-in-out infinite
+    }
+
+    .logo-outer-ring {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      animation: spin 20s linear infinite
+    }
+
+    .logo-outer-ring::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan)
+    }
+
+    .logo-mid-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(123, 92, 255, 0.25);
+      animation: spin 15s linear infinite reverse
+    }
+
+    .logo-img {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      object-fit: cover;
+      position: relative;
+      z-index: 2;
+      border: 2px solid rgba(0, 212, 255, 0.25);
+      box-shadow: 0 0 40px rgba(58, 123, 255, 0.35), 0 0 80px rgba(123, 92, 255, 0.18)
+    }
+
+    .app-name {
+      font-family: var(--H);
+      font-weight: 900;
+      font-size: 32px;
+      letter-spacing: 3px;
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1
+    }
+
+    .app-tagline {
+      font-size: 11px;
+      color: var(--t3);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-top: 8px
+    }
+
+    /* Auth card */
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--s1);
+      border: 1px solid var(--b1);
+      border-radius: 20px;
+      padding: 28px 24px;
+      animation: slideUp 0.6s 0.15s ease both;
+      backdrop-filter: blur(30px);
+      position: relative
+    }
+
+    .auth-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--violet), var(--pink), transparent);
+      opacity: 0.5;
+      border-radius: 20px 20px 0 0
+    }
+
+    /* Tab switch */
+    .auth-tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 22px;
+      border: 1px solid var(--b1)
+    }
+
+    .at-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--B);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--t3);
+      background: transparent;
+      transition: all 0.2s
+    }
+
+    .at-btn.on {
+      background: rgba(0, 212, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      box-shadow: 0 0 12px rgba(0, 212, 255, 0.1)
+    }
+
+    /* Role tabs */
+    .role-tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--b1)
+    }
+
+    .rt-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--B);
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--t3);
+      background: transparent;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px
+    }
+
+    .rt-btn.on {
+      background: rgba(0, 212, 255, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 212, 255, 0.2)
+    }
+
+    .rt-btn.on.parent-role {
+      background: rgba(0, 255, 196, 0.1);
+      color: var(--ok);
+      border-color: rgba(0, 255, 196, 0.2)
+    }
+
+    /* Password eye */
+    .pw-wrap {
+      position: relative
+    }
+
+    .pw-wrap .inp {
+      padding-right: 44px
+    }
+
+    .pw-eye {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: var(--t3);
+      font-size: 16px;
+      background: none;
+      border: none
+    }
+
+    /* Submit button */
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: var(--r);
+      border: none;
+      cursor: pointer;
+      font-family: var(--H);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+      color: #fff;
+      box-shadow: 0 0 28px rgba(123, 92, 255, 0.32);
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+      margin-top: 4px
+    }
+
+    .submit-btn:hover {
+      box-shadow: 0 0 42px rgba(123, 92, 255, 0.55);
+      transform: translateY(-1px)
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98)
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent);
+      pointer-events: none
+    }
+
+    /* Demo box */
+    .demo-box {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(0, 255, 196, 0.05);
+      border: 1px solid rgba(0, 255, 196, 0.18);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      margin-top: 14px;
+      animation: slideUp 0.6s 0.3s ease both
+    }
+
+    .demo-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ok);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      font-family: var(--H)
+    }
+
+    .demo-row {
+      display: flex;
+      gap: 8px
+    }
+
+    .demo-fill {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--B);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border: none;
+      transition: all 0.2s
+    }
+
+    .demo-user {
+      background: rgba(0, 212, 255, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 212, 255, 0.2)
+    }
+
+    .demo-parent {
+      background: rgba(0, 255, 196, 0.1);
+      color: var(--ok);
+      border: 1px solid rgba(0, 255, 196, 0.2)
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      font-size: 10px;
+      color: var(--t3);
+      text-align: center;
+      letter-spacing: 1px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="scan-wrap"></div>
+  <div class="login-page">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="logo-ring-wrap">
+        <div class="logo-outer-ring"></div>
+        <div class="logo-mid-ring"></div>
+        <img class="logo-img" id="logoImg" src="" alt="AuraVision" />
+      </div>
+      <div class="app-name">AURAVISION</div>
+      <div class="app-tagline">Empowering Independence · AI Vision Assistant</div>
+    </div>
+
+    <!-- AUTH CARD -->
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="at-btn on" id="tabIn" onclick="setTab('in')">Sign In</button>
+        <button class="at-btn" id="tabUp" onclick="setTab('up')">Register</button>
+      </div>
+
+      <div id="errBanner" class="error-banner hidden"></div>
+
+      <div id="nameField" class="iw hidden">
+        <label class="lbl">Full Name</label>
+        <input class="inp" id="inpName" placeholder="Your full name" />
+      </div>
+
+      <div class="iw">
+        <label class="lbl">Email Address</label>
+        <input class="inp" id="inpEmail" type="email" placeholder="you@example.com" />
+      </div>
+
+      <div class="iw">
+        <label class="lbl">Password</label>
+        <div class="pw-wrap">
+          <input class="inp" id="inpPass" type="password" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter')doAuth()" />
+          <button class="pw-eye" onclick="togglePw()">👁️</button>
+        </div>
+      </div>
+
+      <div id="phoneField" class="iw hidden">
+        <label class="lbl">Phone Number</label>
+        <input class="inp" id="inpPhone" placeholder="+91 98765 43210" />
+      </div>
+
+      <div class="iw">
+        <label class="lbl">I am a</label>
+        <div class="role-tabs">
+          <button class="rt-btn on" id="rtUser" onclick="setRole('user')">
+            <span style="font-size:16px">👁️</span> Impaired User
+          </button>
+          <button class="rt-btn parent-role" id="rtParent" onclick="setRole('parent')">
+            <span style="font-size:16px">👨‍👩‍👦</span> Guardian
+          </button>
+        </div>
+      </div>
+
+      <button class="submit-btn" id="authBtn" onclick="doAuth()">
+        <span id="authBtnTxt">Sign In to AuraVision</span>
+      </button>
+    </div>
+
+    <!-- DEMO ACCOUNTS -->
+    <div class="demo-box">
+      <div class="demo-title">⚡ Quick Demo Access</div>
+      <div class="demo-row">
+        <button class="demo-fill demo-user" onclick="fillDemo('user')">👁️ User Demo</button>
+        <button class="demo-fill demo-parent" onclick="fillDemo('parent')">👨‍👩‍👦 Guardian Demo</button>
+      </div>
+    </div>
+
+    <div class="footer-note">🔒 End-to-end encrypted · Designed for accessibility</div>
+  </div>
+
+  <script src="logo.js"></script>
+  <script>
+    /* inject logo */
+    document.getElementById('logoImg').src = LOGO;
+
+    const API = 'http://localhost:5000/api';
+    let currentTab = 'in';
+    let currentRole = 'user';
+
+    function setTab(t) {
+      currentTab = t;
+      document.getElementById('tabIn').classList.toggle('on', t === 'in');
+      document.getElementById('tabUp').classList.toggle('on', t === 'up');
+      document.getElementById('nameField').classList.toggle('hidden', t === 'in');
+      document.getElementById('phoneField').classList.toggle('hidden', t === 'in');
+      document.getElementById('authBtnTxt').textContent = t === 'in' ? 'Sign In to AuraVision' : 'Create Account';
+    }
+
+    function setRole(r) {
+      currentRole = r;
+      document.getElementById('rtUser').classList.toggle('on', r === 'user');
+      document.getElementById('rtParent').classList.toggle('on', r === 'parent');
+    }
+
+    function togglePw() {
+      const f = document.getElementById('inpPass');
+      f.type = f.type === 'password' ? 'text' : 'password';
+    }
+
+    function showErr(msg) {
+      const el = document.getElementById('errBanner');
+      el.textContent = msg; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function fillDemo(role) {
+      if (role === 'user') {
+        document.getElementById('inpEmail').value = 'arjun@demo.com';
+        document.getElementById('inpPass').value = 'demo123';
+        setRole('user'); setTab('in');
+      } else {
+        document.getElementById('inpEmail').value = 'priya@demo.com';
+        document.getElementById('inpPass').value = 'demo123';
+        setRole('parent'); setTab('in');
+      }
+    }
+
+    async function doAuth() {
+      const email = document.getElementById('inpEmail').value.trim();
+      const pass = document.getElementById('inpPass').value;
+      if (!email || !pass) { showErr('Email and password are required.'); return; }
+
+      const btn = document.getElementById('authBtn');
+      const btnTxt = document.getElementById('authBtnTxt');
+      btn.disabled = true;
+      btnTxt.innerHTML = '<span style="animation:spin 1s linear infinite;display:inline-block">⚙️</span> Connecting…';
+
+      try {
+        let data;
+        if (currentTab === 'in') {
+          const res = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pass }) });
+          data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+        } else {
+          const name = document.getElementById('inpName').value.trim();
+          const phone = document.getElementById('inpPhone').value.trim();
+          if (!name) { showErr('Name is required.'); btn.disabled = false; btnTxt.textContent = 'Create Account'; return; }
+          const res = await fetch(API + '/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password: pass, phone, role: currentRole }) });
+          data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+        }
+
+        // Enforce role match
+        if (data.user.role !== currentRole) {
+          throw new Error(`This account is registered as "${data.user.role}". Please select the correct role.`);
+        }
+
+        localStorage.setItem('av_token', data.token);
+        localStorage.setItem('av_user', JSON.stringify(data.user));
+        localStorage.setItem('av_guardian', JSON.stringify(data.guardianInfo));
+
+        // Route based on role
+        if (data.user.role === 'user') {
+          if (!data.guardianInfo) {
+            window.location.href = 'guardian-setup.html';
+          } else {
+            window.location.href = 'user/home.html';
+          }
+        } else {
+          window.location.href = 'guardian/dashboard.html';
+        }
+
+      } catch (e) {
+        showErr(e.message || 'Login failed. Please try again.');
+        btn.disabled = false;
+        btnTxt.textContent = currentTab === 'in' ? 'Sign In to AuraVision' : 'Create Account';
+      }
+    }
+  </script>
+</body>
+
+</html>

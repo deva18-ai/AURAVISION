@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AuraVision — Guardian Setup</title>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+.setup-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;position:relative;z-index:1}
+.setup-hero{text-align:center;margin-bottom:28px;animation:slideUp 0.5s ease}
+.setup-icon{font-size:64px;animation:float 3s ease-in-out infinite;display:block;margin-bottom:16px}
+.setup-title{font-family:var(--H);font-weight:900;font-size:22px;letter-spacing:2px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.setup-sub{font-size:13px;color:var(--t2);margin-top:8px}
+.setup-card{width:100%;max-width:420px;background:var(--s1);border:1px solid var(--b1);border-radius:20px;padding:26px 22px;animation:slideUp 0.5s 0.1s ease both;backdrop-filter:blur(30px);position:relative}
+.setup-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--ok),var(--cyan),transparent);opacity:0.4;border-radius:20px 20px 0 0}
+.warn-box{width:100%;max-width:420px;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.2);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:12px;color:var(--warn);animation:slideUp 0.5s 0.2s ease both}
+.skip-link{margin-top:16px;font-size:12px;color:var(--t3);cursor:pointer;text-decoration:underline;text-align:center;animation:fadeIn 0.8s 0.4s ease both;display:block}
+.skip-link:hover{color:var(--t2)}
+</style>
+</head>
+<body>
+<div class="scan-wrap"></div>
+<div class="setup-page">
+  <div class="setup-hero">
+    <span class="setup-icon">👨‍👩‍👦</span>
+    <div class="setup-title">GUARDIAN SETUP</div>
+    <p class="setup-sub">Link a guardian for emergency alerts and real-time safety tracking.</p>
+  </div>
+
+  <div class="setup-card">
+    <div id="errBanner" class="error-banner hidden"></div>
+    <div class="iw">
+      <label class="lbl">Guardian Full Name</label>
+      <input class="inp" id="gName" placeholder="Parent / Guardian name"/>
+    </div>
+    <div class="iw">
+      <label class="lbl">Relationship</label>
+      <select class="inp" id="gRelation">
+        <option>Parent</option><option>Guardian</option><option>Sibling</option><option>Caretaker</option>
+      </select>
+    </div>
+    <div class="iw">
+      <label class="lbl">Guardian Phone</label>
+      <input class="inp" id="gPhone" placeholder="+91 98765 43210"/>
+    </div>
+    <div class="iw" style="margin-bottom:4px">
+      <label class="lbl">Guardian Email</label>
+      <input class="inp" id="gEmail" type="email" placeholder="guardian@email.com"/>
+    </div>
+    <button class="btn btn-grad btn-full btn-lg" id="saveBtn" onclick="saveGuardian()" style="margin-top:8px">
+      Link Guardian & Enter AuraVision
+    </button>
+  </div>
+
+  <div class="warn-box">
+    ⚡ Your guardian will receive a notification with real-time GPS location when you trigger an emergency alert.
+  </div>
+
+  <a class="skip-link" onclick="skipSetup()">Skip for now →</a>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+
+// Auth check
+const token = localStorage.getItem('av_token');
+const user = JSON.parse(localStorage.getItem('av_user') || 'null');
+if (!token || !user) window.location.href = '../login.html';
+if (user?.role !== 'user') window.location.href = '../guardian/dashboard.html';
+
+function showErr(m) {
+  const e = document.getElementById('errBanner');
+  e.textContent = m; e.classList.remove('hidden');
+  setTimeout(() => e.classList.add('hidden'), 4000);
+}
+
+async function saveGuardian() {
+  const name = document.getElementById('gName').value.trim();
+  const phone = document.getElementById('gPhone').value.trim();
+  if (!name || !phone) { showErr('Guardian name and phone are required.'); return; }
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = '⚡ Linking…';
+  try {
+    const res = await fetch(API + '/auth/guardian-setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ guardianName: name, guardianPhone: phone, guardianEmail: document.getElementById('gEmail').value, relation: document.getElementById('gRelation').value })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    localStorage.setItem('av_guardian', JSON.stringify(data.guardian));
+    btn.textContent = '✅ Guardian Linked! Launching…';
+    setTimeout(() => window.location.href = '../user/home.html', 1200);
+  } catch (e) {
+    showErr(e.message);
+    btn.disabled = false; btn.textContent = 'Link Guardian & Enter AuraVision';
+  }
+}
+
+function skipSetup() {
+  window.location.href = '../user/home.html';
+}
+</script>
+</body>
+</html>
